@@ -1,0 +1,125 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.30000,0.26000,0.86000,1.00000",
+          "display-p3:0.66000,0.28000,0.92000,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.12000,0.10000,0.46000,1.00000",
+          "display-p3:0.36000,0.12000,0.56000,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "blend-mode": "normal",
+      "hidden": false,
+      "lighting": "individual",
+      "opacity": 1,
+      "position": {
+        "scale": 1,
+        "translation-in-points": [
+          0,
+          0
+        ]
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
+      },
+      "layers": [
+        {
+          "name": "Glow",
+          "image-name": "Glow.svg",
+          "opacity": 0.18,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "display-p3:0.86000,0.80000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Large",
+          "image-name": "Large.svg",
+          "opacity": 1,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "display-p3:0.86000,0.80000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "SmallUpper",
+          "image-name": "SmallUpper.svg",
+          "opacity": 0.95,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "display-p3:0.86000,0.80000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "SmallLower",
+          "image-name": "SmallLower.svg",
+          "opacity": 0.9,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "display-p3:0.86000,0.80000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "manifest_version": "0.3",
+  "name": "apple-intelligence-mcp",
+  "display_name": "Intelligence",
+  "version": "1.0.0",
+  "description": "Prompt Apple's on-device language model with text and images, on this Mac only",
+  "long_description": "A local MCP server written in Swift for Apple's on-device language model, through the Foundation Models framework (SystemLanguageModel). It prompts the model with text and images, returns text or JSON shaped by a schema you describe, counts tokens, and writes the feedback file Feedback Assistant takes.\n\nIt runs on this Mac only. It never uses Private Cloud Compute, has no network access and sends nothing anywhere: the model it asks is the one Apple Intelligence already keeps on the device, and it is small, so prompts should be short and direct and each call should have one goal. Apple Intelligence must be turned on in System Settings, Apple Intelligence & Siri.\n\nImages are attached by path from ~/Desktop, ~/Documents, ~/Code and ~/Downloads, and the model can read text and codes in them through Vision's OCRTool and BarcodeReaderTool. A conversation continues from a transcript file that an earlier call wrote to ~/Downloads; no session is kept in memory. Transcript and feedback files are created only in ~/Downloads and never overwritten. The folders are fixed by the macOS App Sandbox, and macOS asks for permission the first time a call reaches Desktop, Documents or Downloads.\n\nEvery result is bounded and says what it left out. A response is at most 4096 tokens long and the framework ends it there without an error. A response not finished after 150 seconds is returned as far as it got and marked partial, and a call not finished after 185 seconds is abandoned with an error. Listings come a page at a time, with limit and offset. A number outside its range is moved to the nearest allowed value and the result says which one was used.\n\nEvery call is logged to ~/Library/Logs/codes.eneko.mcp with its tool, the kind of request and the files it names, never a prompt or an answer.\n\nA model can be wrong, and its answer is not a fact.\n\nNot affiliated with or endorsed by Apple Inc.",
+  "author": {
+    "name": "eneko-codes",
+    "url": "https://github.com/eneko-codes"
+  },
+  "homepage": "https://github.com/eneko-codes/apple-intelligence-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eneko-codes/apple-intelligence-mcp"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "keywords": [
+    "apple intelligence",
+    "foundation models",
+    "on-device",
+    "language model",
+    "macos"
+  ],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/apple-intelligence-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/apple-intelligence-mcp",
+      "env": {}
+    }
+  },
+  "tools": [
+    {
+      "name": "intelligence_status",
+      "description": "Reads SystemLanguageModel.default: its availability, context size, variant and capabilities, and names the folders this server reaches. It opens no folder and asks no question of the model."
+    },
+    {
+      "name": "intelligence_list_languages",
+      "description": "Reads SystemLanguageModel.default.supportedLanguages, and with locale also asks supportsLocale for it, which is true for a locale close enough to a supported one such as en-AU and false for a language the model does not support at all."
+    },
+    {
+      "name": "intelligence_respond",
+      "description": "Prompts Apple's on-device language model (SystemLanguageModel) in a new session and streams the response. It never uses Private Cloud Compute and sends nothing off this Mac. Images from ~/Desktop, ~/Documents, ~/Code and ~/Downloads are attached after the prompt text; with tools the model may call Vision's OCRTool and BarcodeReaderTool on them. With transcriptDestination it also writes one new JSON file in ~/Downloads holding the session transcript. Generation stops after 150 seconds."
+    },
+    {
+      "name": "intelligence_respond_with_schema",
+      "description": "Prompts Apple's on-device language model (SystemLanguageModel) in a new session and streams a response constrained to a schema built from DynamicGenerationSchema nodes: the output always has that shape. It never uses Private Cloud Compute and sends nothing off this Mac. Images from ~/Desktop, ~/Documents, ~/Code and ~/Downloads are attached after the prompt text; with tools the model may call Vision's OCRTool and BarcodeReaderTool on them. With transcriptDestination it also writes one new JSON file in ~/Downloads holding the session transcript. Generation stops after 150 seconds."
+    },
+    {
+      "name": "intelligence_count_tokens",
+      "description": "Counts, with SystemLanguageModel.tokenCount(for:), the tokens that each given part would take of the context window: a prompt with its attachments, instructions, a schema, built-in tools or a transcript file. Each part is counted on its own, without the session's own overhead, so a real call uses more than the sum. It generates nothing."
+    },
+    {
+      "name": "intelligence_log_feedback",
+      "description": "Reads one transcript file and writes one new JSON file in ~/Downloads for Feedback Assistant: the transcript with the sentiment, the issues and the response you expected, as LanguageModelSession.logFeedbackAttachment produces it. It sends nothing; a person attaches the file to a report. The transcript holds every prompt, image and response of the session, so review it before it is shared. Never overwrites a file."
+    }
+  ],
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin"
+    ]
+  }
+}
