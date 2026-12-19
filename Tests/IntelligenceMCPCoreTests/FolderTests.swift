@@ -100,7 +100,7 @@ struct FolderTests {
             text: "The answer about Zorblax.", isComplete: true, reachedTimeLimit: false, usage: UsageRecord(),
             transcriptPath: nil)
         let handler = IntelligenceMCPServer.handler(tools: makeTools(fake), log: { lines.add($0) })
-        let request = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"intelligence_respond","arguments":{"prompt":"Tell me about Zorblax secrets"}}}"#
+        let request = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"intelligence_respond","arguments":{"prompt":"Tell me about Zorblax secrets"}}}"#
         let reply = try #require(await handler.respond(to: request))
         #expect(reply.contains("Zorblax"))
         let logged = lines.all.joined(separator: "\n")
