@@ -14,12 +14,12 @@ Not affiliated with or endorsed by Apple Inc.
 
 | Tool | Effect | What it does |
 |---|---|---|
-| `intelligence_status` | read | Reads `SystemLanguageModel.default`: availability with the reason when unavailable, `contextSize`, `variant` and `capabilities`, and names the four folders this server reaches. It opens no folder. |
-| `intelligence_list_languages` | read | Lists `supportedLanguages`, a page at a time, and with `locale` answers `supportsLocale`. |
-| `intelligence_respond` | create | Streams a response to a prompt in a new `LanguageModelSession`. Takes instructions, image attachments, `useCase`, `guardrails`, `samplingMode`, `temperature`, `maximumResponseTokens`, the built-in `OCRTool` and `BarcodeReaderTool`, `toolCallingMode`, a `transcript` to continue and a `transcriptDestination` to write. Returns the text and token usage. |
-| `intelligence_respond_with_schema` | create | The same, with output constrained to a schema of `DynamicGenerationSchema` nodes. Returns the generated JSON. |
-| `intelligence_count_tokens` | read | `tokenCount(for:)` for a prompt with its images, instructions, a schema, tools or a transcript. |
-| `intelligence_log_feedback` | create | `logFeedbackAttachment` for a transcript file: writes the JSON file Feedback Assistant takes. |
+| `intelligence_status` | read | Shows whether the on-device model is available, its context size and capabilities, and the folders this server reaches. |
+| `intelligence_list_languages` | read | Lists the languages the on-device model supports, and whether it supports a given locale. |
+| `intelligence_respond` | create | Asks the on-device language model a prompt, with optional images, and gets its response. |
+| `intelligence_respond_with_schema` | create | Asks the on-device language model a prompt and gets a response that follows a schema. |
+| `intelligence_count_tokens` | read | Counts the tokens that a prompt, instructions, a schema, tools or a transcript file would take of the context window. |
+| `intelligence_log_feedback` | create | Writes a feedback file for Feedback Assistant from a transcript file, a sentiment and the issues found. |
 
 `intelligence_respond` and `intelligence_respond_with_schema` are listed as creating because `transcriptDestination` writes one new file. Without it they write nothing.
 

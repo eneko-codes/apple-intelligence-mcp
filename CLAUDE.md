@@ -30,7 +30,7 @@ A server over Apple's Foundation Models framework, on-device only: `SystemLangua
 - **Folders.** The sandbox is the only limit on a path: `Folders` names the four folders and `FolderTests` holds them to the entitlements. `PathScope` is the only way to a `ScopedPath`: it canonicalises, opens a source to tell which refusal it was (`EPERM` is macOS, `EACCES` the file's own mode) and checks that a destination does not exist and its folder does. A write that macOS refuses after the model has answered is reported in the result, never as a failure that loses the answer.
 - **The objects of a call** are the kind of request (`Text request`, `Schema request`, `Token count request`) and the files named in `imageURL`, `transcript`, `transcriptDestination` and `feedbackDestination`, found by `IntelligenceTools.objects`, so no tool can leave them out and no prompt or answer can reach the log.
 - **Schema nodes.** A node is an object with exactly one key (`object`, `anyOfStrings`, `anyOfSchemas`, `arrayOf`, `type`, `referenceTo`, `null`), so no property is a union, which Claude Desktop's schema sanitiser drops. `SchemaParser` turns it into `SchemaNode`; `SystemSchemaBuilder` builds the `DynamicGenerationSchema`. The tool schema is recursive through `$defs`.
-- **The text the model reads is code.** Update the server `instructions`, tool and argument descriptions, the manifest `tools` and `long_description` and `README.md` together with the behaviour. `CatalogueTests` holds the stated limits to the constants.
+- **The text the model reads is code.** Update the tool and argument descriptions, the manifest `tools` and `long_description` and `README.md` together with the behaviour. `CatalogueTests` holds the stated limits to the constants.
 
 ## Diagnostics
 

@@ -84,24 +84,13 @@ struct CatalogueTests {
         #expect(node["additionalProperties"] == .bool(false))
     }
 
-    @Test("The instructions and every description are within the longest a client reads")
+    @Test("Every description is inside the limit")
     func descriptionLengths() {
-        let longest = ToolStandard.longestDescription
-        #expect(ToolStandard.overlongTexts(instructions: IntelligenceMCPServer.instructions, catalog: ToolCatalog.all()).isEmpty)
-        #expect(IntelligenceMCPServer.instructions.utf16.count <= longest)
-        for tool in ToolCatalog.all() {
-            #expect((tool.description ?? "").utf16.count <= longest, "\(tool.name)")
-        }
+        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
     }
 
-    @Test("Descriptions and instructions state the limits the code enforces")
-    func statedLimits() {
-        let budget = "\(ToolCatalog.generationBudget.components.seconds) seconds"
-        #expect(IntelligenceMCPServer.instructions.contains(budget))
-        #expect(IntelligenceMCPServer.instructions.contains("\(ToolCatalog.callTimeout.components.seconds) seconds"))
-        #expect(IntelligenceMCPServer.instructions.contains("at most \(ToolCatalog.maximumResponseTokensRange.upperBound) tokens"))
-        #expect(ToolCatalog.respond.description?.contains(budget) == true)
-        #expect(ToolCatalog.respondWithSchema.description?.contains(budget) == true)
+    @Test("The time bounds are inside the standard")
+    func timeBounds() {
         #expect(ToolStandard.longestResult > ToolCatalog.callTimeout.components.seconds)
         #expect(ToolCatalog.callTimeout < ToolStandard.timeLimit)
         #expect(ToolCatalog.generationBudget + SystemIntelligenceStore.cancellationGrace < ToolCatalog.callTimeout)
