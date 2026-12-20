@@ -121,7 +121,6 @@ struct CatalogueTests {
     func versionsAgree() throws {
         #expect(try manifest()["version"] as? String == IntelligenceMCPServer.version)
         #expect(try infoPlist()["CFBundleShortVersionString"] as? String == IntelligenceMCPServer.version)
-        #expect(IntelligenceMCPServer.version == "1.0.0")
     }
 
     @Test("The manifest lists exactly the tools the server offers, and states its limits")
