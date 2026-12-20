@@ -39,8 +39,10 @@ public enum ToolCatalog {
         return .object(schema)
     }
 
-    private static func string(_ description: String) -> Value {
-        .object(["type": .string("string"), "description": .string(description)])
+    private static func string(_ description: String, maxLength: Int? = nil) -> Value {
+        var schema: [String: Value] = ["type": .string("string"), "description": .string(description)]
+        if let maxLength { schema["maxLength"] = .int(maxLength) }
+        return .object(schema)
     }
 
     private static func boolean(_ description: String, default defaultValue: Bool? = nil) -> Value {
@@ -83,14 +85,12 @@ public enum ToolCatalog {
     }
 
     private static let offset = integer(
-        "Number of rows to skip. A result that does not hold every row says, in its first lines, the offset to pass for the next page.",
+        "Rows to skip.",
         range: offsetRange, default: 0)
 
-    private static let readPathHelp =
-        "Absolute path, or one starting with ~, inside ~/Desktop, ~/Documents, ~/Code or ~/Downloads. Symlinks are followed and the file the link leads to must be inside one of those folders."
+    private static let readPathHelp = "Absolute path, or one starting with ~."
 
-    private static let writePathHelp =
-        "Absolute path, or one starting with ~, of a file that does not exist yet, inside an existing folder of ~/Downloads. An existing file is never overwritten."
+    private static let writePathHelp = "Absolute path, or one starting with ~, of a new file."
 
     private static let readOnly = Tool.Annotations(
         readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false)
@@ -104,34 +104,34 @@ public enum ToolCatalog {
     private static let attachments = array(
         of: object(
             properties: [
-                "imageURL": string("Image file to attach, at most \(SystemIntelligenceStore.largestImageBytes / 1_048_576) MiB, in a format ImageIO reads (PNG, JPEG, HEIC, TIFF, GIF or BMP). \(readPathHelp)"),
+                "imageURL": string("Image file to attach. \(readPathHelp)"),
                 "orientation": choice(
-                    "CGImagePropertyOrientation case: the display orientation to apply before the model sees the image. Omit when the file carries its own.",
+                    "Display orientation to apply to the image.",
                     orientations),
                 "label": string(
-                    "Name that identifies this image to the built-in tools. Required on every attachment when tools is given."
+                    "Name that identifies this image to the built-in tools."
                 ),
             ], required: ["imageURL"]),
-        "Images to include after the prompt text, in order, up to \(maximumAttachments). The model reads them together with the text.",
+        "Images the model reads with the prompt.",
         maximum: maximumAttachments)
 
     private static let samplingMode = object(
         description:
-            "How the next token is chosen: exactly one of greedy or random. Omit to let the system choose (GenerationOptions.samplingMode).",
+            "How the next token is chosen: greedy or random.",
         properties: [
             "greedy": boolean("true to always take the most likely token."),
             "random": object(
                 description:
-                    "Sample instead of always taking the most likely token: give exactly one of top and probabilityThreshold, and optionally seed.",
+                    "Random sampling, with top or probabilityThreshold and optionally seed.",
                 properties: [
                     "top": integer(
-                        "Sample among the k most likely tokens (GenerationOptions.SamplingMode.random(top:seed:)).",
+                        "Sample among this many most likely tokens.",
                         range: topRange),
                     "probabilityThreshold": number(
-                        "Sample among the tokens whose cumulative probability stays within this value (random(probabilityThreshold:seed:)).",
+                        "Sample among tokens up to this cumulative probability.",
                         range: probabilityThresholdRange),
                     "seed": integer(
-                        "Seed for the random choice. Best effort: the same seed does not guarantee the same text.",
+                        "Seed for the random choice.",
                         range: 0...Int.max),
                 ])
         ])
@@ -139,34 +139,34 @@ public enum ToolCatalog {
     private static var sharedProperties: [String: Value] {
         [
             "prompt": string(
-                "What to ask the model, as a direct instruction of one to three paragraphs with one goal. A small on-device model follows short, specific prompts best; split large tasks over several calls. Text that is not yours to trust belongs here, never in instructions, which the model obeys before the prompt. At most \(maximumTextCharacters) characters."
+                "What to ask the model.", maxLength: maximumTextCharacters
             ),
             "instructions": string(
-                "Session instructions: role, tone, language, rules. Trusted text only. For a locale other than US English, start with The person's locale is <identifier>. Not allowed together with transcript, which already holds its instructions."
+                "Session instructions: role, tone, language, rules."
             ),
             "attachments": attachments,
             "useCase": choice(
-                "SystemLanguageModel.UseCase. contentTagging is tuned for topic, action, object and emotion tags and works best with a schema that limits the number of tags.",
+                "Model use case.",
                 UseCase.allCases.map(\.rawValue), default: UseCase.general.rawValue),
             "samplingMode": samplingMode,
             "temperature": number(
-                "GenerationOptions.temperature: lower is steadier, 1 adds no adjustment. Omit to let the system choose.",
+                "Sampling temperature.",
                 range: temperatureRange),
             "maximumResponseTokens": integer(
-                "GenerationOptions.maximumResponseTokens: the longest response. The framework ends a longer response there without an error, so the text can stop mid-sentence. The prompt, the instructions and the response must together fit the context window that intelligence_status reports.",
+                "Most tokens the response may have.",
                 range: maximumResponseTokensRange, default: defaultMaximumResponseTokens),
             "tools": array(
                 of: choice("A Vision tool the model may call.", builtInTools),
-                "Built-in tools the model may call on the attached images: OCRTool reads text, BarcodeReaderTool reads barcodes and QR codes. Each costs context; give only what the task needs."
+                "Built-in tools the model may call on the attached images."
             ),
             "toolCallingMode": choice(
-                "GenerationOptions.ToolCallingMode. required is not offered: it makes the model call tools without end.",
+                "Whether the model may call tools.",
                 ToolCallingChoice.allCases.map(\.rawValue)),
             "transcript": string(
-                "Transcript file of an earlier call to continue, as written by transcriptDestination, at most \(SystemIntelligenceStore.largestTranscriptBytes / 1_048_576) MiB. \(readPathHelp)"
+                "Transcript file of an earlier call to continue. \(readPathHelp)"
             ),
             "transcriptDestination": string(
-                "Where to write this session's transcript as JSON, so a later call can continue it or report it. When transcript is given too, the new file holds the whole conversation so far, earlier turns included, so a continued conversation is saved under a new name and the earlier file stays as it was. A destination outside ~/Downloads is refused only after the response is generated: the response is returned with a notice that the transcript was not saved. \(writePathHelp)"
+                "Where to write this session's transcript as JSON. \(writePathHelp)"
             ),
         ]
     }
@@ -174,26 +174,18 @@ public enum ToolCatalog {
     static let status = Tool(
         name: statusName,
         title: "Apple Intelligence model and folders",
-        description: """
-            Reads SystemLanguageModel.default: its availability, context size, variant and capabilities, and names the folders this server reaches. It opens no folder and asks no question of the model.
-
-            Returns JSON: model (availability, unavailableReason, contextSize in tokens for input and output together, variant displayName, capabilities vision, guidedGeneration, reasoning and toolCalling, and runsOn), folders (each with path, access, which is read only or read and create new files, and privacy, whether macOS asks for permission on first use), ifMacOSRefuses (where to turn a folder on in System Settings) and binary, the path of this server.
-            """,
+        description: "Shows whether the on-device model is available, its context size and capabilities, and the folders this server reaches.",
         inputSchema: object(properties: [:]),
         annotations: readOnly, effect: .read, on: "model")
 
     static let listLanguages = Tool(
         name: listLanguagesName,
         title: "Languages the on-device model supports",
-        description: """
-            Reads SystemLanguageModel.default.supportedLanguages, and with locale also asks supportsLocale for it, which is true for a locale close enough to a supported one such as en-AU and false for a language the model does not support at all.
-
-            Returns \(defaultLanguageLimit) languages to a page sorted by maximal identifier, each with name (the language in English, such as Spanish (Spain)), maximalIdentifier, minimalIdentifier, languageCode, script and region, and with locale the answer supportsLocale.
-            """,
+        description: "Lists the languages the on-device model supports, and whether it supports a given locale.",
         inputSchema: object(properties: [
-            "locale": string("Locale identifier to test, for example es-ES or pt_BR."),
+            "locale": string("Locale identifier to test."),
             "limit": integer(
-                "Maximum number of languages in one page.", range: languageLimitRange,
+                "Languages to list.", range: languageLimitRange,
                 default: defaultLanguageLimit),
             "offset": offset,
         ]),
@@ -202,17 +194,11 @@ public enum ToolCatalog {
     static let respond = Tool(
         name: respondName,
         title: "Ask the on-device model",
-        description: """
-            Prompts Apple's on-device language model (SystemLanguageModel) in a new session and streams the response. It never uses Private Cloud Compute and sends nothing off this Mac. Images from ~/Desktop, ~/Documents, ~/Code and ~/Downloads are attached after the prompt text; with tools the model may call Vision's OCRTool and BarcodeReaderTool on them. With transcriptDestination it also writes one new JSON file in ~/Downloads holding the session transcript. Generation stops after \(Int(generationBudget.components.seconds)) seconds.
-
-            Returns JSON: content (the text), isComplete (false when the time limit stopped the response, true otherwise, a response ended by maximumResponseTokens included), usage (input and output totalTokenCount, cachedTokenCount, reasoningTokenCount, all in tokens) and transcript (the path written, or null). A line before it says when a transcript file was created.
-
-            Refuses an unavailable model, a request beyond the context window, content the guardrails block, and a destination that already exists.
-            """,
+        description: "Asks the on-device language model a prompt, with optional images, and gets its response.",
         inputSchema: object(
             properties: sharedProperties.merging([
                 "guardrails": choice(
-                    "SystemLanguageModel.Guardrails. permissiveContentTransformations lets the model work on sensitive source text, such as tagging or explaining it; it applies to text output only.",
+                    "Content guardrails to apply.",
                     GuardrailsChoice.allCases.map(\.rawValue), default: GuardrailsChoice.default.rawValue)
             ]) { first, _ in first }, required: ["prompt"]),
         annotations: generates, effect: .create, on: "response")
@@ -222,14 +208,14 @@ public enum ToolCatalog {
     private static let rootNode: Value = .object([
         "$ref": .string("#/$defs/schemaNode"),
         "description": .string(
-            "The schema's root node: an object with exactly one key naming its kind (object, anyOfStrings, anyOfSchemas, arrayOf, type, referenceTo or null)."
+            "The schema's root node, an object with one key naming its kind."
         ),
     ])
 
     private static var schemaDefinitions: Value {
         let property = object(
             properties: [
-                "name": string("Property name, used in the generated JSON. Properties are generated in the order given."),
+                "name": string("Property name in the generated JSON."),
                 "description": string("Short description for the model."),
                 "schema": nodeReference,
                 "isOptional": boolean("true when the model may leave the property out.", default: false),
@@ -264,13 +250,13 @@ public enum ToolCatalog {
                     ], required: ["itemSchema"]),
                 "type": object(
                     properties: [
-                        "name": choice("The Swift type generated: String for text, Int for whole numbers, Bool for true or false, and Double, Float or Decimal for numbers with a fraction, Decimal keeping exact decimal digits as an amount of money needs.", ScalarKind.allCases.map(\.rawValue)),
+                        "name": choice("The Swift type generated.", ScalarKind.allCases.map(\.rawValue)),
                         "guides": object(
                             properties: [
                                 "constant": string("String only: the one value."),
                                 "anyOf": array(of: .object(["type": .string("string")]), "String only: the allowed values."),
                                 "pattern": string(
-                                    "String only: a regular expression. The model accepts only part of the syntax: \\d, \\w, groups and alternation work, bracket classes such as [A-Z] fail at generation."
+                                    "String only: a regular expression."
                                 ),
                                 "minimum": .object([
                                     "type": .string("number"),
@@ -286,7 +272,7 @@ public enum ToolCatalog {
                                 ]),
                             ])
                     ], required: ["name"]),
-                "referenceTo": string("Name of an object or choice type defined elsewhere in root or in dependencies; use it for recursion."),
+                "referenceTo": string("Name of an object or choice type defined elsewhere in the schema."),
                 "null": boolean("true for a value that is always null."),
             ])
         return .object(["schemaNode": node])
@@ -295,15 +281,7 @@ public enum ToolCatalog {
     static let respondWithSchema = Tool(
         name: respondWithSchemaName,
         title: "Ask the on-device model for structured output",
-        description: """
-            Prompts Apple's on-device language model (SystemLanguageModel) in a new session and streams a response constrained to a schema built from DynamicGenerationSchema nodes: the output always has that shape. It never uses Private Cloud Compute and sends nothing off this Mac. Images from ~/Desktop, ~/Documents, ~/Code and ~/Downloads are attached after the prompt text; with tools the model may call Vision's OCRTool and BarcodeReaderTool on them. With transcriptDestination it also writes one new JSON file in ~/Downloads holding the session transcript. Generation stops after \(Int(generationBudget.components.seconds)) seconds.
-
-            A node is an object with exactly one key naming its kind: object, anyOfStrings, anyOfSchemas, arrayOf, type, referenceTo or null. Properties are generated in order, so put a reasoning property first when the model must think before it answers.
-
-            Returns JSON: content (the generated value) when it is complete, uncut and valid JSON, otherwise jsonString (the text as far as it got, as a string), isComplete (false when the time limit stopped the response, true otherwise), usage (input and output totalTokenCount, cachedTokenCount, reasoningTokenCount, all in tokens) and transcript (the path written, or null). A line before it says when a transcript file was created.
-
-            Refuses a schema Apple rejects (duplicate property, undefined reference, empty choices, a minimum above its maximum), an unavailable model, a request beyond the context window, content the guardrails block, a model refusal, which a schema cannot express as text, and a destination that already exists.
-            """,
+        description: "Asks the on-device language model a prompt and gets a response that follows a schema.",
         inputSchema: .object([
             "type": .string("object"),
             "properties": .object(
@@ -311,9 +289,9 @@ public enum ToolCatalog {
                     "root": rootNode,
                     "dependencies": array(
                         of: nodeReference,
-                        "Named types that root refers to with referenceTo."),
+                        "Named types that root refers to."),
                     "includeSchemaInPrompt": boolean(
-                        "Whether the schema is also written into the prompt, which helps the model and costs context.",
+                        "Whether the schema is also written into the prompt.",
                         default: true),
                 ]) { first, _ in first }),
             "required": .array([.string("prompt"), .string("root")]),
@@ -325,11 +303,7 @@ public enum ToolCatalog {
     static let countTokens = Tool(
         name: countTokensName,
         title: "Count tokens",
-        description: """
-            Counts, with SystemLanguageModel.tokenCount(for:), the tokens that each given part would take of the context window: a prompt with its attachments, instructions, a schema, built-in tools or a transcript file. Each part is counted on its own, without the session's own overhead, so a real call uses more than the sum. It generates nothing.
-
-            Returns JSON: contextSize (the tokens the window holds for input and output together) and, for each part given, prompt, instructions, schema, tools and transcript: its size in tokens.
-            """,
+        description: "Counts the tokens that a prompt, instructions, a schema, tools or a transcript file would take of the context window.",
         inputSchema: .object([
             "type": .string("object"),
             "properties": .object([
@@ -337,10 +311,10 @@ public enum ToolCatalog {
                 "attachments": attachments,
                 "instructions": string("Instructions text to count."),
                 "root": rootNode,
-                "dependencies": array(of: nodeReference, "Named types that root refers to with referenceTo."),
+                "dependencies": array(of: nodeReference, "Named types that root refers to."),
                 "tools": array(
                     of: choice("A Vision tool.", builtInTools), "Built-in tools whose definitions to count."),
-                "transcript": string("Transcript file to count, at most \(SystemIntelligenceStore.largestTranscriptBytes / 1_048_576) MiB. \(readPathHelp)"),
+                "transcript": string("Transcript file to count. \(readPathHelp)"),
             ]),
             "additionalProperties": .bool(false),
             "$defs": schemaDefinitions,
@@ -350,30 +324,24 @@ public enum ToolCatalog {
     static let logFeedback = Tool(
         name: logFeedbackName,
         title: "Write a model feedback file",
-        description: """
-            Reads one transcript file and writes one new JSON file in ~/Downloads for Feedback Assistant: the transcript with the sentiment, the issues and the response you expected, as LanguageModelSession.logFeedbackAttachment produces it. It sends nothing; a person attaches the file to a report. The transcript holds every prompt, image and response of the session, so review it before it is shared. Never overwrites a file.
-
-            Returns a sentence saying which file was created from which transcript, then JSON: feedbackDestination (the path written) and bytes (its size).
-
-            Refuses a transcript file that is not a transcript an earlier call wrote, a destination that already exists, and a destination whose folder does not exist.
-            """,
+        description: "Writes a feedback file for Feedback Assistant from a transcript file, a sentiment and the issues found.",
         inputSchema: object(
             properties: [
-                "transcript": string("Transcript file to report, at most \(SystemIntelligenceStore.largestTranscriptBytes / 1_048_576) MiB. \(readPathHelp)"),
+                "transcript": string("Transcript file to report. \(readPathHelp)"),
                 "sentiment": choice(
-                    "LanguageModelFeedback.Sentiment: the overall reaction.",
+                    "Overall reaction to the response.",
                     FeedbackSentiment.allCases.map(\.rawValue)),
                 "issues": array(
                     of: object(
                         properties: [
                             "category": choice(
-                                "LanguageModelFeedback.Issue.Category.", FeedbackCategory.allCases.map(\.rawValue)),
+                                "Kind of issue.", FeedbackCategory.allCases.map(\.rawValue)),
                             "explanation": string("What was wrong, in your own words."),
                         ], required: ["category"]),
-                    "What went wrong, up to \(maximumIssues).", maximum: maximumIssues),
+                    "What went wrong.", maximum: maximumIssues),
                 "desiredResponseText": string("The text the model should have answered."),
                 "desiredResponseContent": string(
-                    "The structured answer the model should have given, as JSON text. Not allowed together with desiredResponseText."
+                    "The structured answer the model should have given, as JSON text."
                 ),
                 "feedbackDestination": string("Where to write the feedback file. \(writePathHelp)"),
             ], required: ["transcript", "feedbackDestination"]),
