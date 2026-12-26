@@ -34,4 +34,4 @@ A server over Apple's Foundation Models framework, on-device only: `SystemLangua
 
 ## Diagnostics
 
-Logs go to stderr through `Diagnostics`. stdout is the JSON-RPC stream: never `print`. Do not log an argument, a prompt, a result, an error's description or a path; log a fixed event, the tool name, the error's kind and a duration.
+Logs go to stderr through `Diagnostics`. stdout is the JSON-RPC stream: never `print`.
