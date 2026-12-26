@@ -33,11 +33,13 @@ public struct IntelligenceTools: ToolHandler {
         let started = ContinuousClock.now
         let trail = FinderAlias.Trail()
         let outcome = await FinderAlias.$trail.withValue(trail) {
-            await Deadline.run(within: timeout) {
-                do {
-                    return Result<Answer, any Error>.success(try await run(parameters))
-                } catch {
-                    return .failure(error)
+            await ToolStandard.$noticesAddedLater.withValue({ trail.notices }) {
+                await Deadline.run(within: timeout) {
+                    do {
+                        return Result<Answer, any Error>.success(try await run(parameters))
+                    } catch {
+                        return .failure(error)
+                    }
                 }
             }
         }
