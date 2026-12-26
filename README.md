@@ -43,6 +43,7 @@ The server runs inside the macOS App Sandbox, and the sandbox, not the server's 
 - It can read `~/Desktop`, `~/Documents`, `~/Downloads` and `~/Code`: images to attach and transcripts to continue.
 - It creates new files only in `~/Downloads`, through the standard entitlement `com.apple.security.files.downloads.read-write`: transcripts and feedback files. Desktop, Documents and Code are read-only home-relative exceptions.
 - It never overwrites or deletes a file, and creates no folder.
+- A path that is a Finder alias, or that goes through a folder alias, is followed to the original, and the result says so. An alias whose original is gone or cannot be read fails the call, and an alias at the name of a new file is never followed.
 - It has no network entitlement and sends no Apple event. The model is the one Apple Intelligence keeps on this Mac, and Apple Intelligence must be turned on in System Settings, Apple Intelligence & Siri.
 
 The permission macOS asks for is the Files & Folders one, the first time a call reaches `~/Desktop`, `~/Documents` or `~/Downloads`. `~/Code` is not protected by macOS and asks for nothing. If the answer was no, turn the folder on under System Settings → Privacy & Security → Files & Folders → `apple-intelligence-mcp` (add the server with + first if it is not listed); it takes effect at once. Before macOS 27.3 that list cannot be edited, and the only way is Full Disk Access, which is the whole disk.

@@ -16,9 +16,13 @@ public enum ToolError: Error, Equatable {
     case storeFailure(String)
     case unknownTool(String)
     case timedOut(seconds: Int)
+    case aliasNotFollowed(FinderAlias.Problem)
 
     public var message: String {
         switch self {
+        case .aliasNotFollowed(let problem):
+            return problem.localizedDescription
+
         case .missingArgument(let name):
             return "Missing required argument '\(ToolStandard.echo(name))'."
 
