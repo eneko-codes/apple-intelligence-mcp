@@ -22,11 +22,12 @@ struct CatalogueTests {
             try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     }
 
-    @Test("The server offers the six tools, each with a unique intelligence_ name, title and description")
+    @Test("The server offers the seven tools, each with a unique intelligence_ name, title and description")
     func catalogueIsWellFormed() {
         let tools = ToolCatalog.all()
         #expect(
             tools.map(\.name) == [
+                "intelligence_choose_folder",
                 "intelligence_status", "intelligence_list_languages", "intelligence_respond",
                 "intelligence_respond_with_schema", "intelligence_count_tokens", "intelligence_log_feedback",
             ])

@@ -12,7 +12,7 @@ public enum Format {
 
     static func text(_ text: String?) -> Value { text.map(Value.string) ?? .null }
 
-    static func status(_ model: ModelStatus, folders: [ReachableFolder], binaryPath: String) -> String {
+    static func status(_ model: ModelStatus, folders: ChosenFolders, binaryPath: String) -> String {
         var modelFields: [String: Value] = [
             "availability": .string(model.isAvailable ? "available" : "unavailable"),
             "unavailableReason": text(model.unavailableReason),
@@ -21,16 +21,9 @@ public enum Format {
             "runsOn": "this Mac only; Private Cloud Compute is never used",
         ]
         modelFields["capabilities"] = .object(model.capabilities.mapValues(Value.bool))
-        let reachable = folders.map { folder -> Value in
-            [
-                "path": .string(folder.path), "access": .string(folder.access),
-                "privacy": .string(folder.isProtectedByPrivacy ? "macOS asks for permission on first use" : "macOS asks for no permission"),
-            ]
-        }
         return json([
-            "model": .object(modelFields), "folders": .array(reachable),
-            "ifMacOSRefuses":
-                "Open System Settings → Privacy & Security → Files & Folders → apple-intelligence-mcp (add the server with + first if it is not listed) and turn the folder on. It takes effect at once. Before macOS 27.3 that list cannot be edited, and the only way is Full Disk Access, which is the whole disk.",
+            "model": .object(modelFields),
+            "folders": .string(folders.summary + " intelligence_choose_folder lets the person choose one."),
             "binary": .string(binaryPath),
         ])
     }

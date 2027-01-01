@@ -25,7 +25,10 @@ public enum ToolCatalog {
     public static let maximumTextCharacters = 200_000
 
     public static func all() -> [Tool] {
-        [status, listLanguages, respond, respondWithSchema, countTokens, logFeedback]
+        [
+            ChosenFolders.tool(prefix: "intelligence"),
+            status, listLanguages, respond, respondWithSchema, countTokens, logFeedback,
+        ]
     }
 
     private static func object(description: String? = nil, properties: [String: Value], required: [String] = []) -> Value {
@@ -174,7 +177,7 @@ public enum ToolCatalog {
     static let status = Tool(
         name: statusName,
         title: "Apple Intelligence model and folders",
-        description: "Shows whether the on-device model is available, its context size and capabilities, and the folders this server reaches.",
+        description: "Shows whether the on-device model is available, its context size and capabilities, and the chosen folders.",
         inputSchema: object(properties: [:]),
         annotations: readOnly, effect: .read, on: "model")
 
