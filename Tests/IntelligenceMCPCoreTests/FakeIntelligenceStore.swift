@@ -97,9 +97,10 @@ struct FakeResolver: PathResolver {
 }
 
 func makeTools(
-    _ store: FakeIntelligenceStore = FakeIntelligenceStore(), timeout: Duration = ToolCatalog.callTimeout
+    _ store: FakeIntelligenceStore = FakeIntelligenceStore(), timeout: Duration = ToolCatalog.callTimeout,
+    folders: ChosenFolders = ChosenFolders(paths: [], canWrite: true)
 ) -> IntelligenceTools {
-    IntelligenceTools(store: store, resolver: FakeResolver(store: store), timeout: timeout)
+    IntelligenceTools(store: store, resolver: FakeResolver(store: store), folders: folders, timeout: timeout)
 }
 
 func call(_ tools: IntelligenceTools, _ name: String, _ arguments: [String: Value] = [:]) async

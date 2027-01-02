@@ -7,14 +7,8 @@
 	<key>CFBundleIdentifier</key>
 	<string>codes.eneko.apple-intelligence-mcp</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.0.1</string>
+	<string>3.0.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>NSDesktopFolderUsageDescription</key>
-	<string>Lets Claude attach images and continue transcripts from your Desktop through this local MCP server.</string>
-	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Lets Claude attach images and continue transcripts from your Documents folder through this local MCP server.</string>
-	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Lets Claude attach images and continue transcripts from your Downloads folder, and create transcript and feedback files there, through this local MCP server.</string>
 </dict>
 </plist>
