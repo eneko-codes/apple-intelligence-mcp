@@ -12,7 +12,7 @@ struct ToolsTests {
         return store
     }
 
-    @Test("intelligence_status reports the model and the four folders, and opens none of them")
+    @Test("intelligence_status reports the model and the chosen folders, and opens none of them")
     func statusReportsModelAndFolders() async throws {
         let fake = FakeIntelligenceStore()
         let output = await call(makeTools(fake), ToolCatalog.statusName)
@@ -21,11 +21,11 @@ struct ToolsTests {
         #expect(text.contains("\"availability\":\"available\""))
         #expect(text.contains("\"contextSize\":8192"))
         #expect(text.contains("Private Cloud Compute is never used"))
-        for folder in ["Desktop", "Documents", "Code", "Downloads"] {
-            #expect(text.contains("/\(folder)\""), "\(folder)")
-        }
-        #expect(text.contains("\"access\":\"read and create new files\""))
-        #expect(text.contains("Files & Folders → apple-intelligence-mcp"))
+        #expect(text.contains("No folder is chosen yet"))
+        #expect(text.contains("intelligence_choose_folder"))
+        let chosen = await call(
+            makeTools(fake, folders: ChosenFolders(paths: ["/Users/user/Work"], canWrite: true)), ToolCatalog.statusName)
+        #expect(chosen.text.contains("can read and write the folders the person chose: /Users/user/Work."))
         #expect(fake.probed.isEmpty)
         #expect(output.objects.isEmpty)
     }
@@ -254,7 +254,7 @@ struct ToolsTests {
         #expect(fake.lastText == nil)
     }
 
-    @Test("An image macOS refuses names the folders the sandbox allows, one the mode refuses says it is not a privacy matter, and a missing one is not found")
+    @Test("An image macOS refuses names the tool that lets the person choose its folder, one the mode refuses says it is not a privacy matter, and a missing one is not found")
     func imageRefusals() async {
         let fake = store(files: ["/other/b.png", "/work/locked.png", "/work/a.png"])
         fake.macOSRefused = ["/other"]
@@ -264,8 +264,8 @@ struct ToolsTests {
         }
         let outside = await attach("/other/b.png")
         #expect(outside.failure == "ToolError.macOSRefused")
-        #expect(outside.text.contains("outside the folders this server can reach"))
-        #expect(outside.text.contains("read ~/Desktop, ~/Documents, ~/Code and ~/Downloads"))
+        #expect(outside.text.contains("outside the folders the person chose"))
+        #expect(outside.text.contains("intelligence_choose_folder"))
         let mode = await attach("/work/locked.png")
         #expect(mode.failure == "ToolError.filePermissionRefused")
         #expect(mode.text.contains("System Settings is not the fix"))

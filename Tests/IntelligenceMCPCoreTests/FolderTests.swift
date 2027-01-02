@@ -16,43 +16,19 @@ struct FolderTests {
         return try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     }
 
-    @Test("The entitlements hold the sandbox, Downloads read and write, three read-only folders and the log folder")
+    @Test("The entitlements hold the sandbox, the folders the person chooses and the log folder")
     func entitlements() throws {
         let entitlements = try property("Resources/entitlements.plist")
         #expect(
             Set(entitlements.keys) == [
                 "com.apple.security.app-sandbox",
-                "com.apple.security.files.downloads.read-write",
-                "com.apple.security.temporary-exception.files.home-relative-path.read-only",
+                "com.apple.security.files.user-selected.read-write",
+                "com.apple.security.files.bookmarks.app-scope",
                 "com.apple.security.temporary-exception.files.home-relative-path.read-write",
             ])
-        #expect(entitlements["com.apple.security.files.downloads.read-write"] as? Bool == true)
-        #expect(
-            entitlements["com.apple.security.temporary-exception.files.home-relative-path.read-only"] as? [String]
-                == ["/Desktop/", "/Documents/", "/Code/"])
         #expect(
             entitlements["com.apple.security.temporary-exception.files.home-relative-path.read-write"] as? [String]
                 == ["/Library/Logs/codes.eneko.mcp/"])
-    }
-
-    @Test("The entitlement folders are the ones the status tool names")
-    func entitlementsMatchStatus() throws {
-        let entitlements = try property("Resources/entitlements.plist")
-        let readOnly = try #require(
-            entitlements["com.apple.security.temporary-exception.files.home-relative-path.read-only"] as? [String])
-        let named = Folders.reachable(home: "").filter { !$0.canCreateFiles }.map { $0.path + "/" }
-        #expect(readOnly == named)
-        #expect(Folders.reachable(home: "").filter(\.canCreateFiles).map(\.name) == ["Downloads"])
-    }
-
-    @Test("Info.plist asks for Desktop, Documents and Downloads and for no volume")
-    func usageDescriptions() throws {
-        let info = try property("Resources/Info.plist")
-        let keys = info.keys.filter { $0.hasSuffix("UsageDescription") }
-        #expect(
-            Set(keys) == ["NSDesktopFolderUsageDescription", "NSDocumentsFolderUsageDescription", "NSDownloadsFolderUsageDescription"])
-        #expect((info["NSDesktopFolderUsageDescription"] as? String)?.contains("create") == false)
-        #expect((info["NSDownloadsFolderUsageDescription"] as? String)?.contains("create") == true)
     }
 
     @Test("The manifest has no folder setting and passes the program no arguments")

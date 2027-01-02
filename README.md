@@ -4,7 +4,7 @@
 
 # apple-intelligence-mcp
 
-A local MCP server, written in Swift, that prompts Apple's on-device language model for Claude through the Foundation Models framework (`SystemLanguageModel`). It ships as a Claude extension, and each of its 6 tools is a permission switch in Claude.
+A local MCP server, written in Swift, that prompts Apple's on-device language model for Claude through the Foundation Models framework (`SystemLanguageModel`). It ships as a Claude extension, and each of its 7 tools is a permission switch in Claude.
 
 It runs on this Mac only. It never uses `PrivateCloudComputeLanguageModel`, has no network entitlement and sends nothing anywhere. No third-party dependency.
 
@@ -14,7 +14,8 @@ Not affiliated with or endorsed by Apple Inc.
 
 | Tool | Effect | What it does |
 |---|---|---|
-| `intelligence_status` | read | Shows whether the on-device model is available, its context size and capabilities, and the folders this server reaches. |
+| `intelligence_status` | read | Shows whether the on-device model is available, its context size and capabilities, and the chosen folders. |
+| `intelligence_choose_folder` | update | Opens the macOS folder panel, where you choose the folders the server may use. |
 | `intelligence_list_languages` | read | Lists the languages the on-device model supports, and whether it supports a given locale. |
 | `intelligence_respond` | create | Asks the on-device language model a prompt, with optional images, and gets its response. |
 | `intelligence_respond_with_schema` | create | Asks the on-device language model a prompt and gets a response that follows a schema. |
@@ -38,17 +39,15 @@ A node is an object with exactly one key naming its kind, so no field is a union
 
 ## What it can reach
 
-The server runs inside the macOS App Sandbox, and the sandbox, not the server's own code, decides which files it can reach. It has no setting for folders.
+The server runs inside the macOS App Sandbox and no folder is written into its code or its entitlements. It reaches only the folders you choose, in the macOS folder panel that `intelligence_choose_folder` opens.
 
-- It can read `~/Desktop`, `~/Documents`, `~/Downloads` and `~/Code`: images to attach and transcripts to continue.
-- It creates new files only in `~/Downloads`, through the standard entitlement `com.apple.security.files.downloads.read-write`: transcripts and feedback files. Desktop, Documents and Code are read-only home-relative exceptions.
+- A chosen folder is open to the server with everything inside it, for reading and for new files: images to attach, transcripts to continue, new transcripts and feedback files. Choose the narrowest folder that holds what you need.
+- The choice is kept in the server's own sandbox container as a security-scoped bookmark and holds after a restart. To withdraw every choice, delete `chosen-folders.plist` from `~/Library/Containers/codes.eneko.apple-intelligence-mcp/Data/Library/Application Support` and restart Claude.
 - It never overwrites or deletes a file, and creates no folder.
 - A path that is a Finder alias, or that goes through a folder alias, is followed to the original, and the result says so. An alias whose original is gone or cannot be read fails the call, and an alias at the name of a new file is never followed.
 - It has no network entitlement and sends no Apple event. The model is the one Apple Intelligence keeps on this Mac, and Apple Intelligence must be turned on in System Settings, Apple Intelligence & Siri.
 
-The permission macOS asks for is the Files & Folders one, the first time a call reaches `~/Desktop`, `~/Documents` or `~/Downloads`. `~/Code` is not protected by macOS and asks for nothing. If the answer was no, turn the folder on under System Settings → Privacy & Security → Files & Folders → `apple-intelligence-mcp` (add the server with + first if it is not listed); it takes effect at once. Before macOS 27.3 that list cannot be edited, and the only way is Full Disk Access, which is the whole disk.
-
-An error says which of two things refused a path. A refusal by macOS (the sandbox or the privacy permission) names the folders above and says what to do. An ordinary permission error (the file's own mode) says so, and System Settings is not the fix. `intelligence_status` opens no folder, so it never shows a permission dialog, and the server shows none at launch either.
+A call for a file outside the chosen folders says to call `intelligence_choose_folder`, which opens the panel at that file's folder. An ordinary permission error (the file's own mode) says so instead.
 
 ## Log
 
@@ -75,7 +74,7 @@ swift build
 swift test
 ```
 
-The tests run against a fake model and a fake file system, with invented prompts and drawn images. `FolderTests` holds the entitlements, the usage descriptions and the manifest to what this README says, and checks that a log line holds no prompt. The suite needs no folder permission, no Apple Intelligence and no signing identity.
+The tests run against a fake model and a fake file system, with invented prompts and drawn images. `FolderTests` holds the entitlements and the manifest to what this README says, and checks that a log line holds no prompt. `ChosenFoldersTests` proves that neither the code nor the entitlements name a folder of yours. The suite needs no folder permission, no Apple Intelligence and no signing identity.
 
 ## Known limits
 
@@ -90,11 +89,11 @@ The tests run against a fake model and a fake file system, with invented prompts
 - **Sizes are bounded.** A prompt or instructions text holds at most 200000 characters, a call attaches at most 8 images of at most 50 MB each, a transcript file is at most 64 MB, a schema has at most 10 levels, 200 nodes and 30 dependencies, and feedback takes at most 20 issues. Anything beyond is refused with the number.
 - **The context window is small** (4K or 8K tokens, input and output together). A longer request fails with the counts.
 - **A transcript with images is large,** because the images are embedded in it.
-- **A transcript that cannot be saved does not lose the answer.** The result carries the answer and says why the file was not written, for example when the destination is outside `~/Downloads`; the refusal comes after the model has answered.
+- **A transcript that cannot be saved does not lose the answer.** The result carries the answer and says why the file was not written, for example when the destination is outside the chosen folders; the refusal comes after the model has answered.
 - **The first call that uses `OCRTool` after a restart can take about a minute** (69 seconds measured once, 3 seconds afterwards), while Vision loads its model. It still finishes inside the time limit.
 - **Output is generated by a model and can be wrong.**
-- **Run against the packed, signed and sandboxed server, with invented data:** `initialize`, `tools/list`, a wrong and a missing argument, `intelligence_status`, `intelligence_list_languages`, `intelligence_count_tokens`, a text response and a schema response from the real on-device model, an image outside the four folders (refused by macOS, naming the folders), a transcript destination outside `~/Downloads` (the answer returned with the notice that the transcript was not saved) and a destination in a folder that does not exist.
-- **Not run:** reading an image or a transcript, or creating a file, inside `~/Desktop`, `~/Documents`, `~/Code` or `~/Downloads` through the packed server, so the macOS permission dialog, the refusal of a denied folder, `com.apple.security.files.downloads.read-write` and the built-in `OCRTool` and `BarcodeReaderTool` under the sandbox were not seen working. The tests cover those paths against fakes and a temporary folder, and a trial with a small model ran them against an unsandboxed build.
+- **Run against the signed and sandboxed server, with invented data and no folder chosen:** `intelligence_status`, a transcript outside the chosen folders refused with the tool to call, and a text response from the real on-device model whose transcript destination was outside them (the answer returned with the notice that the transcript was not saved).
+- **Not run:** reading an image or a transcript, or creating a file, in a chosen folder through the signed server, and the built-in `OCRTool` and `BarcodeReaderTool` under the sandbox. The tests cover those paths against fakes and a temporary folder.
 
 ## Licence
 

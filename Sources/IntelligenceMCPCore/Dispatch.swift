@@ -15,16 +15,19 @@ struct Answer: Sendable {
 public struct IntelligenceTools: ToolHandler {
     private let store: any IntelligenceStore
     private let scope: PathScope
+    private let folders: ChosenFolders
     private let timeout: Duration
     private let generationBudget: Duration
 
     public init(
         store: any IntelligenceStore, resolver: any PathResolver = SystemPathResolver(),
+        folders: ChosenFolders = .shared,
         timeout: Duration = ToolCatalog.callTimeout,
         generationBudget: Duration = ToolCatalog.generationBudget
     ) {
         self.store = store
         self.scope = PathScope(resolver: resolver)
+        self.folders = folders
         self.timeout = timeout
         self.generationBudget = generationBudget
     }
@@ -122,7 +125,7 @@ public struct IntelligenceTools: ToolHandler {
 
     private func status(_ arguments: Arguments) throws -> String {
         try arguments.allowOnly([])
-        return Format.status(store.status(), folders: Folders.reachable(), binaryPath: Self.binaryPath)
+        return Format.status(store.status(), folders: folders, binaryPath: Self.binaryPath)
     }
 
     private func listLanguages(_ arguments: Arguments) throws -> Answer {
