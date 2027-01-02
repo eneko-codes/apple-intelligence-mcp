@@ -44,6 +44,7 @@ The server runs inside the macOS App Sandbox and no folder is written into its c
 - A chosen folder is open to the server with everything inside it, for reading and for new files: images to attach, transcripts to continue, new transcripts and feedback files. Choose the narrowest folder that holds what you need.
 - The choice is kept in the server's own sandbox container as a security-scoped bookmark and holds after a restart. To withdraw every choice, delete `chosen-folders.plist` from `~/Library/Containers/codes.eneko.apple-intelligence-mcp/Data/Library/Application Support` and restart Claude.
 - It never overwrites or deletes a file, and creates no folder.
+- A path that is a Finder alias, or that goes through a folder alias, is followed to the original, and the result says so. An alias whose original is gone or cannot be read fails the call, and an alias at the name of a new file is never followed.
 - It has no network entitlement and sends no Apple event. The model is the one Apple Intelligence keeps on this Mac, and Apple Intelligence must be turned on in System Settings, Apple Intelligence & Siri.
 
 A call for a file outside the chosen folders says to call `intelligence_choose_folder`, which opens the panel at that file's folder. An ordinary permission error (the file's own mode) says so instead.

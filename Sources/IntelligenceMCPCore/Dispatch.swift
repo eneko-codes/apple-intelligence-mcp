@@ -34,31 +34,38 @@ public struct IntelligenceTools: ToolHandler {
 
     public func handle(_ parameters: ToolCall) async -> ToolOutput {
         let started = ContinuousClock.now
-        let outcome = await Deadline.run(within: timeout) {
-            do {
-                return Result<Answer, any Error>.success(try await run(parameters))
-            } catch {
-                return .failure(error)
+        let trail = FinderAlias.Trail()
+        let outcome = await FinderAlias.$trail.withValue(trail) {
+            await ToolStandard.$noticesAddedLater.withValue({ trail.notices }) {
+                await Deadline.run(within: timeout) {
+                    do {
+                        return Result<Answer, any Error>.success(try await run(parameters))
+                    } catch {
+                        return .failure(error)
+                    }
+                }
             }
         }
         switch outcome {
         case .success(let answer)?:
-            return ToolOutput(text: answer.text, objects: answer.objects, count: answer.count)
+            return ToolOutput(
+                text: ToolStandard.withNotices(trail.notices, answer.text), objects: answer.objects, count: answer.count)
         case .failure(let error)?:
-            return failure(error, call: parameters, since: started)
+            return failure(error, call: parameters, since: started, notices: trail.notices)
         case nil:
             return failure(
-                ToolError.timedOut(seconds: Int(timeout.components.seconds)), call: parameters, since: started)
+                ToolError.timedOut(seconds: Int(timeout.components.seconds)), call: parameters, since: started,
+                notices: trail.notices)
         }
     }
 
-    private func failure(_ error: any Error, call: ToolCall, since started: ContinuousClock.Instant)
-        -> ToolOutput
-    {
+    private func failure(
+        _ error: any Error, call: ToolCall, since started: ContinuousClock.Instant, notices: [String]
+    ) -> ToolOutput {
         Diagnostics.toolFailed(call.name, error: error, since: started)
         let reported = error as? ToolError ?? ToolError.storeFailure(error.localizedDescription)
         return ToolOutput(
-            failure: Diagnostics.kind(of: reported), text: reported.message,
+            failure: Diagnostics.kind(of: reported), text: ToolStandard.withNotices(notices, reported.message),
             objects: Self.objects(of: call))
     }
 
