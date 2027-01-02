@@ -51,14 +51,14 @@ A call for a file outside the chosen folders says to call `intelligence_choose_f
 
 ## Log
 
-Every call is logged to `~/Library/Logs/codes.eneko.mcp/apple-intelligence-mcp-<date>.jsonl`, one JSON object a line, readable by your account only and kept for 90 days. A line holds the time, the server and its version, the tool, its effect, the kind of object, the kind of request (a text request, a schema request or a token count request) and the file name and path of each image, transcript or feedback file the call names (names cut to 60 characters), how many there were, the outcome, the kind of error and the duration. It never holds a prompt, instructions, a schema, an answer or any other argument.
+Every call is logged to `~/Library/Logs/codes.eneko.mcp/apple-intelligence-mcp-<date>.jsonl`, one JSON object a line, readable by your account only and kept for 90 days. A line holds the time, the server and its version, the tool, its effect, the kind of object, the kind of request (a text request, a schema request or a token count request) and the file name and path of each image, transcript or feedback file the call names (names cut to 60 characters), or the languages listed or the folders chosen, how many there were, the outcome, the kind of error and the duration. It never holds a prompt, instructions, a schema, an answer or any other argument.
 
 ## Install
 
 ### Requirements
 
-- macOS 27 or later on Apple silicon with Apple Intelligence available
-- Swift 6.0 or later (Xcode 27.2 or later ships it)
+- macOS 27.3 or later on Apple silicon with Apple Intelligence available
+- Swift 6.0 or later (Xcode 27.3 or later ships it)
 - A code signing identity. Ad hoc works, but every rebuild then asks for permission again.
 
 ### Build and install

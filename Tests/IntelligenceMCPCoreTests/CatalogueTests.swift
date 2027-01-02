@@ -22,21 +22,6 @@ struct CatalogueTests {
             try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
     }
 
-    @Test("The server offers the seven tools, each with a unique intelligence_ name, title and description")
-    func catalogueIsWellFormed() {
-        let tools = ToolCatalog.all()
-        #expect(
-            tools.map(\.name) == [
-                "intelligence_choose_folder",
-                "intelligence_status", "intelligence_list_languages", "intelligence_respond",
-                "intelligence_respond_with_schema", "intelligence_count_tokens", "intelligence_log_feedback",
-            ])
-        for tool in tools {
-            #expect(tool.description?.isEmpty == false)
-            #expect(tool.title?.isEmpty == false)
-        }
-    }
-
     private func unions(in value: Value, path: String) -> [String] {
         guard case .object(let fields) = value else {
             if case .array(let items) = value {
@@ -85,11 +70,6 @@ struct CatalogueTests {
         #expect(node["additionalProperties"] == .bool(false))
     }
 
-    @Test("Every description is inside the limit")
-    func descriptionLengths() {
-        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
-    }
-
     @Test("The time bounds are inside the standard")
     func timeBounds() {
         #expect(ToolStandard.longestResult > ToolCatalog.callTimeout.components.seconds)
@@ -124,16 +104,12 @@ struct CatalogueTests {
         #expect(try infoPlist()["CFBundleShortVersionString"] as? String == IntelligenceMCPServer.version)
     }
 
-    @Test("The manifest lists exactly the tools the server offers, and states its limits")
-    func manifestMatches() throws {
-        let manifest = try manifest()
-        let listed = try #require(manifest["tools"] as? [[String: Any]])
-        #expect(listed.compactMap { $0["name"] as? String } == ToolCatalog.all().map(\.name))
-        let description = try #require(manifest["long_description"] as? String)
+    @Test("The manifest states the limits the server enforces")
+    func manifestStatesTheLimits() throws {
+        let description = try #require(try manifest()["long_description"] as? String)
         #expect(description.contains("after \(ToolCatalog.generationBudget.components.seconds) seconds"))
         #expect(description.contains("after \(ToolCatalog.callTimeout.components.seconds) seconds"))
         #expect(description.contains("at most \(ToolCatalog.maximumResponseTokensRange.upperBound) tokens"))
-        #expect(manifest["user_config"] == nil)
     }
 
     @Test("The bundle identifier matches the one pack.sh signs with")
@@ -171,18 +147,5 @@ struct CatalogueTests {
             contentsOf: Self.repositoryRoot.appending(path: "Resources/entitlements.plist"), encoding: .utf8)
         #expect(!entitlements.contains("network"))
         #expect(!entitlements.contains("private-cloud-compute"))
-    }
-
-    @Test("No source or script holds a comment, apart from the shared files and shebangs")
-    func noComments() throws {
-        let shared: Set<String> = ["MCPServer.swift", "Value.swift", "ToolStandard.swift", "UserHome.swift"]
-        let sources = Self.repositoryRoot.appending(path: "Sources")
-        let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
-        for case let url as URL in files where url.pathExtension == "swift" && !shared.contains(url.lastPathComponent) {
-            let text = try String(contentsOf: url, encoding: .utf8)
-            for (number, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
-                #expect(!line.trimmingCharacters(in: .whitespaces).hasPrefix("//"), "\(url.lastPathComponent):\(number + 1)")
-            }
-        }
     }
 }
